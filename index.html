@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Geometry Dash Mini</title>
+<style>
+body {
+  margin: 0;
+  background: black;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+canvas {
+  display: none;
+  background: #111;
+  border: 3px solid cyan;
+}
+.menu {
+  margin-top: 80px;
+}
+button {
+  padding: 10px 20px;
+  margin: 8px;
+  font-size: 16px;
+}
+</style>
+</head>
+<body>
+
+<div class="menu" id="menu">
+  <h1>GEOMETRY DASH MINI</h1>
+  <button onclick="startLevel(0)">Level 1</button>
+  <button onclick="startLevel(1)">Level 2</button>
+  <button onclick="startLevel(2)">Level 3</button>
+</div>
+
+<canvas id="game" width="800" height="300"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player, obstacles, frame;
+let currentLevel = 0;
+let gameOver = false;
+let levelComplete = false;
+
+// 📦 REAL LEVEL DATA
+const levels = [
+  { // LEVEL 1 (Easy)
+    length: 2200,
+    spikes: [400, 700, 900, 1200, 1500, 1800]
+  },
+  { // LEVEL 2 (Medium)
+    length: 2600,
+    spikes: [300, 500, 650, 900, 1100, 1300, 1600, 1900, 2200]
+  },
+  { // LEVEL 3 (Hard)
+    length: 3000,
+    spikes: [250, 400, 550, 700, 850, 1000, 1200, 1400, 1650, 1900, 2150, 2400]
+  }
+];
+
+function startLevel(index) {
+  currentLevel = index;
+  document.getElementById("menu").style.display = "none";
+  canvas.style.display = "block";
+
+  player = {
+    x: 120,
+    y: 230,
+    size: 30,
+    velY: 0,
+    gravity: 1.2,
+    jump: -18,
+    grounded: true
+  };
+
+  obstacles = levels[index].spikes.map(x => ({
+    x: x,
+    y: 240,
+    w: 25,
+    h: 40
+  }));
+
+  frame = 0;
+  gameOver = false;
+  levelComplete = false;
+}
+
+// ⚡ INSTANT INPUT
+function jump() {
+  if (player.grounded && !gameOver && !levelComplete) {
+    player.velY = player.jump;
+    player.grounded = false;
+  }
+}
+document.addEventListener("pointerdown", jump);
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") jump();
+});
+
+function update() {
+  if (gameOver || levelComplete) return;
+
+  frame++;
+
+  if (frame >= levels[currentLevel].length) {
+    levelComplete = true;
+    return;
+  }
+
+  // Player physics
+  player.velY += player.gravity;
+  player.y += player.velY;
+
+  if (player.y >= 230) {
+    player.y = 230;
+    player.velY = 0;
+    player.grounded = true;
+  }
+
+  // Move obstacles (scroll)
+  obstacles.forEach(o => o.x -= 7);
+
+  // Collision
+  obstacles.forEach(o => {
+    if (
+      player.x < o.x + o.w &&
+      player.x + player.size > o.x &&
+      player.y < o.y + o.h &&
+      player.y + player.size > o.y
+    ) {
+      gameOver = true;
+    }
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Ground
+  ctx.fillStyle = "cyan";
+  ctx.fillRect(0, 270, canvas.width, 5);
+
+  // Player
+  ctx.fillStyle = "#ff00ff";
+  ctx.fillRect(player.x, player.y, player.size, player.size);
+
+  // Spikes
+  ctx.fillStyle = "red";
+  obstacles.forEach(o => ctx.fillRect(o.x, o.y, o.w, o.h));
+
+  // Progress
+  ctx.fillStyle = "white";
+  ctx.fillText(
+    "Progress: " + Math.floor((frame / levels[currentLevel].length) * 100) + "%",
+    20, 30
+  );
+
+  if (gameOver) {
+    ctx.font = "30px Arial";
+    ctx.fillText("GAME OVER", 300, 140);
+    ctx.font = "18px Arial";
+    ctx.fillText("Click to retry", 330, 180);
+  }
+
+  if (levelComplete) {
+    ctx.font = "30px Arial";
+    ctx.fillText("LEVEL COMPLETE!", 240, 140);
+    ctx.font = "18px Arial";
+    ctx.fillText("Click for next level", 280, 180);
+  }
+}
+
+canvas.addEventListener("click", () => {
+  if (gameOver) startLevel(currentLevel);
+  if (levelComplete) {
+    if (currentLevel + 1 < levels.length) {
+      startLevel(currentLevel + 1);
+    } else {
+      canvas.style.display = "none";
+      document.getElementById("menu").style.display = "block";
+    }
+  }
+});
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
